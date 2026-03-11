@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess the Person Who Said It</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,700;1,300&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .quote-text {
+            font-family: 'Merriweather', serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar for the review section */
+        .scrollbar-custom::-webkit-scrollbar {
+            width: 8px;
+        }
+        .scrollbar-custom::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 4px;
+        }
+        .scrollbar-custom::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-slate-800">
+
+    <div class="max-w-4xl w-full bg-white rounded-2xl shadow-xl overflow-hidden flex flex-col min-h-[600px] max-h-[90vh]">
+        <!-- Header -->
+        <div class="bg-indigo-600 text-white p-6 text-center relative flex-shrink-0">
+            <h1 class="text-2xl md:text-3xl font-bold tracking-wide">Guess the Person Who Said It</h1>
+            <p class="text-indigo-200 mt-2 text-sm md:text-base">Hobbes, Aristotle, Socrates/Plato, or Mill?</p>
+            
+            <div class="mt-4 md:mt-0 md:absolute md:top-6 md:right-6 flex justify-center space-x-3 bg-indigo-800 px-4 py-2 rounded-full text-sm font-semibold shadow-inner w-max mx-auto md:mx-0">
+                <span class="text-green-300 flex items-center" title="Correct">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    <span id="score-display">0</span>
+                </span>
+                <span class="text-red-300 flex items-center" title="Wrong">
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <span id="wrong-display">0</span>
+                </span>
+                <span class="text-indigo-200 border-l border-indigo-500 pl-3 ml-1">
+                    Total: <span id="total-display">0</span>
+                </span>
+            </div>
+        </div>
+
+        <!-- Main Game Area -->
+        <div id="game-container" class="flex-grow p-6 md:p-10 flex flex-col justify-between overflow-y-auto scrollbar-custom fade-in">
+            
+            <div>
+                <div id="progress-text" class="text-sm font-semibold text-slate-400 mb-4 uppercase tracking-wider text-center">Question 1 of 56</div>
+                
+                <div class="bg-slate-50 p-6 md:p-8 rounded-xl border border-slate-200 shadow-sm mb-6 relative">
+                    <span class="text-6xl text-indigo-100 absolute -top-4 -left-2 font-serif select-none">"</span>
+                    <p id="quote-display" class="quote-text text-lg md:text-xl leading-relaxed text-slate-700 italic relative z-10 text-center">
+                        Loading quote...
+                    </p>
+                    <span class="text-6xl text-indigo-100 absolute -bottom-10 -right-2 font-serif select-none">"</span>
+                </div>
+
+                <!-- Options Grid -->
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Buttons will be injected here via JS -->
+                </div>
+
+                <!-- Feedback Area -->
+                <div id="feedback-container" class="hidden mt-6 p-4 rounded-lg text-center border">
+                    <p id="feedback-message" class="text-lg font-bold mb-1"></p>
+                    <p id="feedback-source" class="text-sm text-slate-600 italic"></p>
+                </div>
+            </div>
+
+            <!-- Navigation Controls -->
+            <div class="flex justify-between items-center mt-8 pt-4 border-t border-slate-100">
+                <button id="prev-btn" class="px-5 py-2.5 rounded-lg font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                    &larr; Previous
+                </button>
+                <button id="next-btn" class="px-6 py-2.5 rounded-lg font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 disabled:cursor-not-allowed transition-colors shadow-sm">
+                    Next Question &rarr;
+                </button>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-container" class="hidden flex-grow overflow-y-auto scrollbar-custom p-6 md:p-10 flex flex-col items-center fade-in">
+            <h2 class="text-3xl font-bold text-slate-800 mb-2">Quiz Completed!</h2>
+            <div class="flex space-x-6 mb-4">
+                <p class="text-lg text-slate-600">Correct: <span id="final-score" class="font-bold text-green-600 text-2xl">0</span></p>
+                <p class="text-lg text-slate-600">Wrong: <span id="final-wrong" class="font-bold text-red-600 text-2xl">0</span></p>
+            </div>
+            
+            <p id="end-message" class="text-lg mb-8 text-slate-500 italic text-center max-w-xl"></p>
+
+            <button id="restart-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transform transition hover:scale-105 mb-8">
+                Play Again
+            </button>
+
+            <!-- Review Section -->
+            <div id="missed-questions-section" class="w-full max-w-3xl hidden flex-col items-center">
+                <h3 class="text-xl font-bold text-slate-700 mb-4 border-b-2 border-slate-200 pb-2 w-full text-center">Review Missed Questions</h3>
+                <div id="missed-questions-list" class="w-full space-y-4">
+                    <!-- Missed questions injected here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quotes = [
+            // Hobbes
+            { text: "by art is created that great LEVIATHAN called a COMMONWEALTH, or STATE (in Latin, CIVITAS), which is but an artificial man, though of greater stature and strength than the natural, for whose protection and defence it was intended...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "...and in which the sovereignty is an artificial soul, as giving life and motion to the whole body; the magistrates and other officers of judicature and execution, artificial joints; reward and punishment... are the nerves...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "...the wealth and riches of all the particular members are the strength; salus populi (the people's safety/security) its business; counsellors... are the memory...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "...equity and laws, an artificial reason and will; concord, health; sedition, sickness; and civil war, death.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "NATURE hath made men so equal in the faculties of body and mind as that, though there be found one man sometimes manifestly stronger in body or of quicker mind than another, yet when all is reckoned together the difference between man and man is not so considerable...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "And as to the faculties of the mind, …. I find yet a greater equality amongst men than that of strength. For prudence is but experience, which equal time equally bestows on all men in those things they equally apply themselves unto.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "But this proveth rather that men are in that point equal, than unequal. For there is not ordinarily a greater sign of the equal distribution of anything than that every man is contented with his share.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "From this equality of ability ariseth equality of hope in the attaining of our ends. And therefore if any two men desire the same thing, which nevertheless they cannot both enjoy, they become enemies...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "...hence it comes to pass that where an invader hath no more to fear than another man's single power, if one plant, sow, build, or possess a convenient seat, others may probably be expected to come prepared with forces united to dispossess and deprive him, not only of the fruit of his labour, but also of his life or liberty.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "So that in the nature of man, we find three principal causes of quarrel. First, competition; secondly, diffidence; thirdly, glory.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "Hereby it is manifest that during the time men live without a common power to keep them all in awe, they are in that condition which is called war; and such a war as is of every man against every man.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "For war consisteth not in battle only, or the act of fighting, but in a tract of time, wherein the will to contend by battle is sufficiently known...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "In such condition there is no place for industry, because the fruit thereof is uncertain: and consequently no culture of the earth; no navigation... no account of time; no arts; no letters; no society; and which is worst of all, continual fear, and danger of violent death; and the life of man, solitary, poor, nasty, brutish, and short.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "To endeavour is appetite. To be remiss is sensuality. To consider them behind is glory. To consider them before is humility. To lose ground with looking back vain glory... Continually to out-go the next before is felicity. And to forsake the course is to die.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "THE final cause, end, or design of men (who naturally love liberty, and dominion over others) in the introduction of that restraint upon themselves, in which we see them live in Commonwealths, is the foresight of their own preservation, and of a more contented life thereby...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "A law of nature, lex naturalis, is a precept, or general rule, found out by reason, by which a man is forbidden to do that which is destructive of his life, or taketh away the means of preserving the same...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "For though they that speak of this subject use to confound jus and lex, right and law, yet they ought to be distinguished, because right consisteth in liberty to do, or to forbear; whereas law determineth and bindeth to one of them...", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "it follows that in such a condition [of war] every man has a right to every thing, even to one another's body… there can be no security to any man, how strong or wise soever he be…", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "...the first and fundamental law of nature: to seek peace and follow it.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "...the second law: that a man be willing, when others are so too, as far forth as for peace and defence of himself he shall think it necessary, to lay down this right to all things; and be contented with so much liberty against other men as he would allow other men against himself.", author: "Thomas Hobbes", source: "Leviathan" },
+            { text: "It is true that certain living creatures, as bees and ants, live sociably one with another... and yet have no other direction than their particular judgements and appetites; nor speech... and therefore some man may perhaps desire to know why mankind cannot do the same.", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+            { text: "First, that men are continually in competition for honour and dignity, which these creatures are not; and consequently amongst men there ariseth on that ground, envy, and hatred, and finally war; but amongst these not so.", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+            { text: "Secondly, that amongst these creatures the common good differeth not from the private; and being by nature inclined to their private, they procure thereby the common benefit. But man, whose joy consisteth in comparing himself with other men, can relish nothing but what is eminent.", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+            { text: "Thirdly, that these creatures, having not, as man, the use of reason, do not see, nor think they see, any fault in the administration of their common business: whereas amongst men there are very many that think themselves wiser and abler to govern the public better than the rest, and these strive to reform and innovate... and thereby bring it into distraction and civil war.", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+            { text: "Fourthly, that these creatures, though they have some use of voice... yet they want that art of words by which some men can represent to others that which is good in the likeness of evil; and evil, in the likeness of good...", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+            { text: "Fifthly, irrational creatures cannot distinguish between injury and damage; and therefore as long as they be at ease, they are not offended with their fellows: whereas man is then most troublesome when he is most at ease...", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+            { text: "Lastly, the agreement of these creatures is natural; that of men is by covenant only, which is artificial: and therefore it is no wonder if there be somewhat else required... to make their agreement constant and lasting; which is a common power to keep them in awe...", author: "Thomas Hobbes", source: "Leviathan (Chapter XVII)" },
+
+            // Aristotle
+            { text: "Speech is designed to indicate the advantageous and the harmful, and therefore also the right and the wrong; for it is the special property of man in distinction from the other animals that he alone has perception of good and bad and right and wrong and the other moral qualities...", author: "Aristotle", source: "Politics" },
+
+            // Socrates / Plato
+            { text: "For if you kill me you will not easily find another like me, who, if I may use such a ludicrous figure of speech, am a sort of gadfly, given to the state by the God; and the state is like a great and noble horse who is slow in his motions owing to his very size, and requires to be stirred into life.", author: "Socrates / Plato", source: "Apology" },
+            { text: "The unexamined life is not worth living.", author: "Socrates / Plato", source: "Apology" },
+            { text: "But I shall be asked, Why do people delight in continually conversing with you? I have told you already, Athenians, the whole truth about this: they like to hear the cross-examination of the pretenders to wisdom; there is amusement in this.", author: "Socrates / Plato", source: "Apology" },
+            { text: "And is not this the most reprehensible form of ignorance, that of thinking one knows what one does not know? Perhaps, gentlemen, in this matter also I differ from other men in this way... not knowing very much about the other world, I do not think I know.", author: "Socrates / Plato", source: "Apology" },
+            { text: "I, men of Athens, never held any other office in the state, but I was a senator; and it happened that my tribe held the presidency when you wished to judge collectively, not severally, the ten generals who had failed to gather up the slain after the naval battle; this was illegal, as you all agreed afterwards.", author: "Socrates / Plato", source: "Apology" },
+            { text: "after the oligarchy was established, the Thirty sent for me with four others to come to the rotunda and ordered us to bring Leon of Salamis to be put to death... I, however, showed again, by action, not in word only, that I did not care a whit for death if that be not too rude an expression, but that I did care with all my might not to do anything unjust or unholy.", author: "Socrates / Plato", source: "Apology" },
+            { text: "...and above all how they [the Thirty] treated my aged friend Socrates, whom I would hardly scruple to call the most just of men then living, when they tried to send him, along with others, after one of the citizens (Leon of Salamis), to fetch him by force that he might be put to death...", author: "Socrates / Plato", source: "Letter 7" },
+            { text: "But, as ill-luck would have it, certain men of authority summoned our comrade Socrates before the law-courts, laying a charge against him which was most unholy, and which Socrates of all men least deserved; for it was on the charge of impiety that those men summoned him and the rest condemned and slew him...", author: "Socrates / Plato", source: "Letter 7" },
+            { text: "Consequently, although at first I was filled with an ardent desire to engage in public affairs, when I considered all this and saw how things were shifting about anyhow in all directions, I finally became dizzy... I perceived that one and all they are badly governed...", author: "Socrates / Plato", source: "Letter 7" },
+            { text: "Wherefore mankind will have no cessation from evils until either right and true philosophers attains political supremacy, or else those who hold power in the States becomes, by some dispensation of Heaven, really philosophic.", author: "Socrates / Plato", source: "Letter 7" },
+            { text: "A philosopher will not willingly take part in politics!” “Yes, by the dog,” said I, “in his own city he certainly will... for I think that it can be found nowhere on earth.” “Well,” said I, “perhaps there is a pattern of it laid up in heaven for him who wishes to contemplate it and so beholding to constitute himself its citizen.", author: "Socrates / Plato", source: "Republic" },
+
+            // John Stuart Mill
+            { text: "The object of this Essay is to assert one very simple principle, as entitled to govern absolutely the dealings of society with the individual in the way of compulsion and control... That principle is, that the sole end for which mankind are warranted, individually or collectively, in interfering with the liberty of action of any of their number, is self-protection.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "His (of the individual) own good, either physical or moral, is not a sufficient warrant. He cannot rightfully be compelled to do or forbear because it will be better for him to do so, because it will make him happier, because, in the opinions of others, to do so would be wise, or even right.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "The only part of the conduct of any one, for which he is amenable to society, is that which concerns others. In the part which merely concerns himself, his independence is, of right, absolute. Over himself, over his own body and mind, the individual is sovereign.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "It is proper to state that I forego any advantage which could be derived to my argument from the idea of abstract right, as a thing independent of utility. I regard utility as the ultimate appeal on all ethical questions; but it must be utility in the largest sense, grounded on the permanent interests of a man as a progressive being.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "It is not by wearing down into uniformity all that is individual in themselves, but by cultivating it and calling it forth... that human beings become a noble and beautiful object of contemplation...", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "In proportion to the development of his individuality, each person becomes more valuable to himself, and is therefore capable of being more valuable to others.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "But to be restrained in things not affecting their good, by their mere displeasure, develops nothing valuable, except such force of character as may unfold itself in resisting the restraint... To give any fair-play to the nature of each, it is essential that different persons should be allowed to lead different lives.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "In proportion as this latitude has been exercised in any age, has that age been noteworthy to posterity. Even despotism does not produce its worst effects, so long as Individuality exists under it; and whatever crushes individuality is despotism...", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "THE 'PEOPLE' WHO EXERCISE THE POWER ARE NOT ALWAYS THE SAME PEOPLE WITH THOSE OVER WHOM IT IS EXERCISED... THE WILL OF THE PEOPLE, MOREOVER, PRACTICALLY MEANS THE WILL OF THE MOST NUMEROUS OR THE MOST ACTIVE PART OF THE PEOPLE; THE MAJORITY...", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "Like other tyrannies, the tyranny of the majority was at first, and is still vulgarly, held in dread, chiefly as operating through the acts of the public authorities. But reflecting persons perceived that when society is itself the tyrant... its means of tyrannizing are not restricted to the acts which it may do by the hands of its political functionaries.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "Mankind can hardly be too often reminded, that there was once a man named Socrates, between whom and the legal authorities and public opinion of his time there took place a memorable collision... This acknowledged master of all the eminent thinkers who have since lived... was put to death by his countrymen, after a judicial conviction, for impiety and immorality.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "But though we do not now inflict so much evil on those who think differently from us as it was formerly our custom to do, it may be that we do ourselves as much evil as ever by our treatment of them. Socrates was put to death, but the Socratic philosophy rose like the sun in heaven... Our merely social intolerance kills no one... but induces men to disguise them, or to abstain from any active effort for their diffusion.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "No one can be a great thinker who does not recognise, that as a thinker it is his first duty to follow his intellect to whatever conclusions it may lead.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "Truth gains more even by the errors of one who, with due study and preparation, thinks for himself, than by the true opinions of those who only hold them because they do not suffer themselves to think.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "But the peculiar evil of silencing the expression of an opinion is, that it is robbing the human race; posterity as well as the existing generation; those who dissent from the opinion, still more than those who hold it. If the opinion is right, they are deprived of the opportunity of exchanging error for truth: if wrong, they lose, what is almost as great a benefit, the clearer perception and livelier impression of truth, produced by its collision with error.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "The opinion which it is attempted to suppress by authority may possibly be true. Those who desire to suppress it, of course deny its truth; but they are not infallible... All silencing of discussion is an assumption of infallibility.", author: "John Stuart Mill", source: "On Liberty" },
+            { text: "Complete liberty of contradicting and disproving our opinion is the very condition which justifies us in assuming its truth for purposes of action; and on no other terms can a being with human faculties have any rational assurance of being right.", author: "John Stuart Mill", source: "On Liberty" }
+        ];
+
+        const authors = ["Thomas Hobbes", "Aristotle", "Socrates / Plato", "John Stuart Mill"];
+        
+        const TOTAL_QUESTIONS = quotes.length; // 56
+        let currentQuizQueue = [];
+        let currentIndex = 0;
+        let userAnswers = []; // Array to store { selectedAuthor, correctAuthor, isCorrect, source }
+
+        // DOM Elements
+        const gameContainer = document.getElementById('game-container');
+        const endContainer = document.getElementById('end-container');
+        const quoteDisplay = document.getElementById('quote-display');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const feedbackSource = document.getElementById('feedback-source');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        
+        const scoreDisplay = document.getElementById('score-display');
+        const wrongDisplay = document.getElementById('wrong-display');
+        const totalDisplay = document.getElementById('total-display');
+        const progressText = document.getElementById('progress-text');
+        
+        const finalScore = document.getElementById('final-score');
+        const finalWrong = document.getElementById('final-wrong');
+        const endMessage = document.getElementById('end-message');
+        const missedSection = document.getElementById('missed-questions-section');
+        const missedList = document.getElementById('missed-questions-list');
+
+        // Utility: Shuffle Array
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        function initGame() {
+            // Reset state
+            currentIndex = 0;
+            userAnswers = new Array(TOTAL_QUESTIONS).fill(null);
+            
+            updateScoreboard();
+            totalDisplay.textContent = TOTAL_QUESTIONS;
+            
+            // Hide end screen, show game
+            endContainer.classList.add('hidden');
+            gameContainer.classList.remove('hidden');
+
+            // Shuffle quotes 
+            currentQuizQueue = shuffle([...quotes]);
+
+            loadQuestion();
+        }
+
+        function updateScoreboard() {
+            const correct = userAnswers.filter(ans => ans && ans.isCorrect).length;
+            const wrong = userAnswers.filter(ans => ans && !ans.isCorrect).length;
+            
+            scoreDisplay.textContent = correct;
+            wrongDisplay.textContent = wrong;
+        }
+
+        function loadQuestion() {
+            const currentQuestion = currentQuizQueue[currentIndex];
+            const savedAnswer = userAnswers[currentIndex];
+            
+            // Update UI Texts
+            progressText.textContent = `Question ${currentIndex + 1} of ${TOTAL_QUESTIONS}`;
+            quoteDisplay.textContent = currentQuestion.text;
+            
+            // Re-trigger fade animation
+            gameContainer.classList.remove('fade-in');
+            void gameContainer.offsetWidth; // trigger reflow
+            gameContainer.classList.add('fade-in');
+
+            // Generate Buttons
+            optionsContainer.innerHTML = '';
+            authors.forEach(author => {
+                const btn = document.createElement('button');
+                btn.textContent = author;
+                btn.className = "p-4 border-2 border-slate-200 rounded-lg text-lg font-semibold text-slate-700 bg-white hover:bg-indigo-50 hover:border-indigo-300 transition duration-150 focus:outline-none";
+                
+                // If this question was already answered
+                if (savedAnswer) {
+                    btn.disabled = true;
+                    btn.classList.add('cursor-not-allowed');
+                    
+                    if (author === savedAnswer.correctAuthor) {
+                        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700', 'hover:bg-indigo-50');
+                        btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                    } else if (author === savedAnswer.selectedAuthor && !savedAnswer.isCorrect) {
+                        btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-700', 'hover:bg-indigo-50');
+                        btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                    } else {
+                        btn.classList.add('opacity-50');
+                    }
+                } else {
+                    btn.onclick = () => handleAnswer(author, currentQuestion.author, currentQuestion.source);
+                }
+                
+                optionsContainer.appendChild(btn);
+            });
+
+            // Handle Feedback display
+            if (savedAnswer) {
+                showFeedback(savedAnswer.isCorrect, savedAnswer.correctAuthor, currentQuestion.source);
+            } else {
+                feedbackContainer.classList.add('hidden');
+            }
+
+            // Update Navigation Button States
+            prevBtn.disabled = currentIndex === 0;
+            
+            // Require an answer before moving forward
+            nextBtn.disabled = !savedAnswer;
+            
+            if (currentIndex === TOTAL_QUESTIONS - 1) {
+                nextBtn.textContent = "Finish Quiz \u2192";
+            } else {
+                nextBtn.textContent = "Next Question \u2192";
+            }
+        }
+
+        function handleAnswer(selectedAuthor, correctAuthor, source) {
+            const isCorrect = selectedAuthor === correctAuthor;
+            
+            // Save answer state
+            userAnswers[currentIndex] = {
+                selectedAuthor,
+                correctAuthor,
+                isCorrect,
+                source
+            };
+
+            updateScoreboard();
+            
+            // Reload the question view to apply disabled/colored button states and show next button
+            loadQuestion();
+        }
+
+        function showFeedback(isCorrect, correctAuthor, source) {
+            feedbackContainer.classList.remove('hidden');
+            if (isCorrect) {
+                feedbackContainer.className = "mt-6 p-4 rounded-lg text-center bg-green-50 border border-green-200 fade-in";
+                feedbackMessage.textContent = "Correct! Well done.";
+                feedbackMessage.className = "text-xl font-bold mb-1 text-green-700";
+                feedbackSource.className = "text-sm text-green-600 italic";
+            } else {
+                feedbackContainer.className = "mt-6 p-4 rounded-lg text-center bg-red-50 border border-red-200 fade-in";
+                feedbackMessage.textContent = `Incorrect! It was ${correctAuthor}.`;
+                feedbackMessage.className = "text-xl font-bold mb-1 text-red-700";
+                feedbackSource.className = "text-sm text-red-600 italic";
+            }
+            feedbackSource.textContent = `Source: ${source}`;
+        }
+
+        function handleNext() {
+            if (currentIndex < TOTAL_QUESTIONS - 1) {
+                currentIndex++;
+                loadQuestion();
+            } else {
+                showEndScreen();
+            }
+        }
+
+        function handlePrev() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                loadQuestion();
+            }
+        }
+
+        function showEndScreen() {
+            gameContainer.classList.add('hidden');
+            endContainer.classList.remove('hidden');
+            
+            const correctCount = userAnswers.filter(ans => ans && ans.isCorrect).length;
+            const wrongCount = userAnswers.filter(ans => ans && !ans.isCorrect).length;
+            
+            finalScore.textContent = correctCount;
+            finalWrong.textContent = wrongCount;
+
+            const percentage = (correctCount / TOTAL_QUESTIONS) * 100;
+
+            if (correctCount === TOTAL_QUESTIONS) {
+                endMessage.textContent = "Perfect score! You are a true philosopher king.";
+            } else if (percentage >= 75) {
+                endMessage.textContent = "Great job! You have a strong grasp of political philosophy.";
+            } else if (percentage >= 50) {
+                endMessage.textContent = "Not bad! A little more reading of the classics and you'll be an expert.";
+            } else {
+                endMessage.textContent = "Keep studying! The unexamined life is not worth living.";
+            }
+
+            // Build Review Section
+            missedList.innerHTML = '';
+            const missedQuestions = userAnswers.map((ans, idx) => ({ ans, quoteObj: currentQuizQueue[idx] }))
+                                               .filter(item => item.ans && !item.ans.isCorrect);
+
+            if (missedQuestions.length > 0) {
+                missedSection.classList.remove('hidden');
+                missedQuestions.forEach((item, i) => {
+                    const card = document.createElement('div');
+                    card.className = "bg-slate-50 border border-slate-200 rounded-lg p-5 shadow-sm text-left w-full";
+                    
+                    card.innerHTML = `
+                        <p class="font-serif text-slate-700 italic mb-3">"${item.quoteObj.text}"</p>
+                        <div class="flex flex-col md:flex-row md:justify-between text-sm">
+                            <div class="mb-2 md:mb-0">
+                                <span class="text-slate-500 block text-xs uppercase tracking-wide">You guessed</span>
+                                <span class="text-red-600 font-semibold line-through">${item.ans.selectedAuthor}</span>
+                            </div>
+                            <div class="mb-2 md:mb-0">
+                                <span class="text-slate-500 block text-xs uppercase tracking-wide">Correct Answer</span>
+                                <span class="text-green-600 font-bold">${item.ans.correctAuthor}</span>
+                            </div>
+                            <div>
+                                <span class="text-slate-500 block text-xs uppercase tracking-wide">Source</span>
+                                <span class="text-slate-600 italic">${item.ans.source}</span>
+                            </div>
+                        </div>
+                    `;
+                    missedList.appendChild(card);
+                });
+            } else {
+                missedSection.classList.add('hidden');
+            }
+        }
+
+        // Event Listeners
+        nextBtn.addEventListener('click', handleNext);
+        prevBtn.addEventListener('click', handlePrev);
+        restartBtn.addEventListener('click', initGame);
+
+        // Start the game on load
+        window.onload = initGame;
+    </script>
+</body>
+</html>
